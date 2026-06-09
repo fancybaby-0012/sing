@@ -55,6 +55,7 @@ export function PitchMeter({ onComplete, tracking = false, initialRange, autoSta
   const [highestIndex, setHighestIndex] = useState<number | null>(null)
   const [hasSignal, setHasSignal] = useState(false)
   const [permissionError, setPermissionError] = useState(false)
+  const [isPaused, setIsPaused] = useState(false)
 
   // Refs for audio resources
   const streamRef = useRef<MediaStream | null>(null)
@@ -93,6 +94,7 @@ export function PitchMeter({ onComplete, tracking = false, initialRange, autoSta
 
   const start = useCallback(async () => {
     setPermissionError(false)
+    setIsPaused(false)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -113,6 +115,11 @@ export function PitchMeter({ onComplete, tracking = false, initialRange, autoSta
       setPermissionError(true)
     }
   }, [])
+
+  const pause = useCallback(() => {
+    stop()
+    if (tracking) setIsPaused(true)
+  }, [stop, tracking])
 
   // Auto-start
   useEffect(() => {
@@ -173,6 +180,7 @@ export function PitchMeter({ onComplete, tracking = false, initialRange, autoSta
     if (tracking && lowestIndex !== null && highestIndex !== null) {
       onComplete?.(NOTES[lowestIndex].note, NOTES[highestIndex].note)
     }
+    setIsPaused(false)
     stop()
   }
 
@@ -306,7 +314,7 @@ export function PitchMeter({ onComplete, tracking = false, initialRange, autoSta
       )}
 
       {/* Control button */}
-      {!isActive ? (
+      {!isActive && !(tracking && isPaused) ? (
         <button
           onClick={start}
           className="w-16 h-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:opacity-90 transition-all active:scale-95"
@@ -324,12 +332,21 @@ export function PitchMeter({ onComplete, tracking = false, initialRange, autoSta
               完成测试 ✓
             </button>
           )}
-          <button
-            onClick={stop}
-            className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center hover:bg-destructive/20 transition-all"
-          >
-            <Pause className="w-5 h-5" />
-          </button>
+          {isActive ? (
+            <button
+              onClick={pause}
+              className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center hover:bg-destructive/20 transition-all"
+            >
+              <Pause className="w-5 h-5" />
+            </button>
+          ) : (
+            <button
+              onClick={start}
+              className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:opacity-90 transition-all active:scale-95"
+            >
+              <Mic className="w-5 h-5" />
+            </button>
+          )}
         </div>
       )}
 

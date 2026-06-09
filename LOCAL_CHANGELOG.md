@@ -17,3 +17,9 @@ This file records local Codex-assisted changes made after cloning the GitHub rep
 
 - Added a fixed top-right next arrow to the onboarding vocal-range result screen.
 - The arrow uses the existing completion handler, so it saves the detected range and advances through the existing onboarding flow.
+
+## 2026-06-09 - onboarding-vocal-range-pause-finish-flow
+
+- Updated `PitchMeter` tracking mode so pressing pause no longer collapses the controls back to a single microphone button.
+- After pausing, users now stay in the vocal-range test control state and can either continue testing or complete the test.
+- Completion still uses the existing `onComplete(lowest, highest)` callback and does not change backend or global app state logic.
