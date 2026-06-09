@@ -127,7 +127,16 @@ export function VocalRangeTest({ onComplete, gender }: VocalRangeTestProps) {
   // ===== Phase: RESULT =====
   if (phase === Phase.RESULT) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-[#FDF8F3] to-[#F5EDE5] flex flex-col items-center justify-center px-6">
+      <div className="min-h-screen bg-gradient-to-b from-[#FDF8F3] to-[#F5EDE5] flex flex-col items-center justify-center px-6 relative">
+        <button
+          type="button"
+          aria-label="下一步"
+          title="下一步"
+          onClick={handleConfirm}
+          className="fixed top-6 right-4 z-20 w-11 h-11 rounded-full bg-white/90 border border-[#E8DDD5] shadow-md flex items-center justify-center text-[#4A3728] transition-all active:scale-95 hover:bg-white"
+        >
+          <ArrowRight className="w-5 h-5" />
+        </button>
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}

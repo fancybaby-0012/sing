@@ -6,7 +6,7 @@ DifficultyEnum,
 SessionStatusEnum,
 )
 from model_type import PydanticType, PDateTime, PDate
-from sqlalchemy import BigInteger, ForeignKey, JSON
+from sqlalchemy import BigInteger, ForeignKey, Integer, JSON
 from sqlmodel import SQLModel, Field as SQLField, Column, Relationship
 import pendulum
 
@@ -15,9 +15,12 @@ SingingFeedbackBasicSchema,
 QuizSessionQuestionItemBasicSchema,
 )
 
+def id_type():
+    return BigInteger().with_variant(Integer, "sqlite")
+
 class UserModel(SQLModel, table=True):
     """User account model with authentication and profile information."""
-    user_id: Optional[int] = SQLField(default=None, sa_column=Column(BigInteger, primary_key=True))
+    user_id: Optional[int] = SQLField(default=None, sa_column=Column(id_type(), primary_key=True))
     email: str = SQLField(unique=True, index=True, max_length=255)
     password_hash: str = SQLField(max_length=255)
     nickname: Optional[str] = SQLField(default=None, max_length=50)
@@ -45,9 +48,9 @@ class UserModel(SQLModel, table=True):
     singing_records: List["SingingRecordModel"] = Relationship(back_populates="user")
 class UserStatsModel(SQLModel, table=True):
     """User learning statistics model tracking overall progress."""
-    stats_id: Optional[int] = SQLField(default=None, sa_column=Column(BigInteger, primary_key=True))
+    stats_id: Optional[int] = SQLField(default=None, sa_column=Column(id_type(), primary_key=True))
     user_id: int = SQLField(
-        sa_column=Column(BigInteger, ForeignKey("usermodel.user_id"), unique=True, index=True, nullable=False)
+        sa_column=Column(id_type(), ForeignKey("usermodel.user_id"), unique=True, index=True, nullable=False)
     )
     total_study_days: int = SQLField(default=0, ge=0)
     total_practice_minutes: int = SQLField(default=0, ge=0)
@@ -65,9 +68,9 @@ class UserStatsModel(SQLModel, table=True):
     user: Optional["UserModel"] = Relationship(back_populates="stats")
 class UserLevelProgressModel(SQLModel, table=True):
     """User level progress model tracking progress per training module."""
-    progress_id: Optional[int] = SQLField(default=None, sa_column=Column(BigInteger, primary_key=True))
+    progress_id: Optional[int] = SQLField(default=None, sa_column=Column(id_type(), primary_key=True))
     user_id: int = SQLField(
-        sa_column=Column(BigInteger, ForeignKey("usermodel.user_id"), index=True, nullable=False)
+        sa_column=Column(id_type(), ForeignKey("usermodel.user_id"), index=True, nullable=False)
     )
     module_type: ModuleTypeEnum = SQLField(index=True)
     current_level: int = SQLField(ge=1)
@@ -80,7 +83,7 @@ class UserLevelProgressModel(SQLModel, table=True):
     user: Optional["UserModel"] = Relationship(back_populates="level_progress")
 class QuestionModel(SQLModel, table=True):
     """Question model for ear training exercises."""
-    question_id: Optional[int] = SQLField(default=None, sa_column=Column(BigInteger, primary_key=True))
+    question_id: Optional[int] = SQLField(default=None, sa_column=Column(id_type(), primary_key=True))
     module_type: ModuleTypeEnum = SQLField(index=True)
     question_data: dict = SQLField(sa_column=Column(JSON, nullable=False))
     """
@@ -102,12 +105,12 @@ class QuestionModel(SQLModel, table=True):
     user_records: List["UserQuestionRecordModel"] = Relationship(back_populates="question")
 class UserQuestionRecordModel(SQLModel, table=True):
     """User question record model tracking answer history."""
-    record_id: Optional[int] = SQLField(default=None, sa_column=Column(BigInteger, primary_key=True))
+    record_id: Optional[int] = SQLField(default=None, sa_column=Column(id_type(), primary_key=True))
     user_id: int = SQLField(
-        sa_column=Column(BigInteger, ForeignKey("usermodel.user_id"), index=True, nullable=False)
+        sa_column=Column(id_type(), ForeignKey("usermodel.user_id"), index=True, nullable=False)
     )
     question_id: int = SQLField(
-        sa_column=Column(BigInteger, ForeignKey("questionmodel.question_id"), index=True, nullable=False)
+        sa_column=Column(id_type(), ForeignKey("questionmodel.question_id"), index=True, nullable=False)
     )
     is_correct: bool = SQLField(index=True)
     attempt_count: int = SQLField(ge=1)
@@ -118,9 +121,9 @@ class UserQuestionRecordModel(SQLModel, table=True):
     question: Optional["QuestionModel"] = Relationship(back_populates="user_records")
 class QuizSessionModel(SQLModel, table=True):
     """Quiz session model for training sessions with 20 questions."""
-    session_id: Optional[int] = SQLField(default=None, sa_column=Column(BigInteger, primary_key=True))
+    session_id: Optional[int] = SQLField(default=None, sa_column=Column(id_type(), primary_key=True))
     user_id: int = SQLField(
-        sa_column=Column(BigInteger, ForeignKey("usermodel.user_id"), index=True, nullable=False)
+        sa_column=Column(id_type(), ForeignKey("usermodel.user_id"), index=True, nullable=False)
     )
     module_type: ModuleTypeEnum = SQLField(index=True)
     questions: List[QuizSessionQuestionItemBasicSchema] = SQLField(
@@ -144,7 +147,7 @@ class QuizSessionModel(SQLModel, table=True):
     user: Optional["UserModel"] = Relationship(back_populates="quiz_sessions")
 class SongModel(SQLModel, table=True):
     """Song model for singing practice exercises."""
-    song_id: Optional[int] = SQLField(default=None, sa_column=Column(BigInteger, primary_key=True))
+    song_id: Optional[int] = SQLField(default=None, sa_column=Column(id_type(), primary_key=True))
     title: str = SQLField(max_length=100, index=True)
     lyrics: str = SQLField(max_length=2000)
     reference_melody: List[int] = SQLField(sa_column=Column(JSON, nullable=False))
@@ -164,12 +167,12 @@ class SongModel(SQLModel, table=True):
     singing_records: List["SingingRecordModel"] = Relationship(back_populates="song")
 class SingingRecordModel(SQLModel, table=True):
     """Singing record model with pitch analysis and scoring."""
-    record_id: Optional[int] = SQLField(default=None, sa_column=Column(BigInteger, primary_key=True))
+    record_id: Optional[int] = SQLField(default=None, sa_column=Column(id_type(), primary_key=True))
     user_id: int = SQLField(
-        sa_column=Column(BigInteger, ForeignKey("usermodel.user_id"), index=True, nullable=False)
+        sa_column=Column(id_type(), ForeignKey("usermodel.user_id"), index=True, nullable=False)
     )
     song_id: int = SQLField(
-        sa_column=Column(BigInteger, ForeignKey("songmodel.song_id"), index=True, nullable=False)
+        sa_column=Column(id_type(), ForeignKey("songmodel.song_id"), index=True, nullable=False)
     )
     audio_url: str = SQLField(max_length=500)
     score: int = SQLField(ge=0, le=100)
