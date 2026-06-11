@@ -9,6 +9,41 @@ from utils import security, validators
 
 class AuthService:
     """Authentication service providing user registration, login, and token generation."""
+    DEMO_LOGIN = "1"
+    DEMO_PASSWORD = "1"
+    DEMO_EMAIL = "demo-1@singsingsing.local"
+    DEMO_NICKNAME = "用户1"
+
+    @staticmethod
+    async def get_or_create_demo_user(db: Session) -> Result[UserModel]:
+        """Return the fixed local demo user used by the 1/1 quick login."""
+        existing_user = db.execute(
+            select(UserModel).where(UserModel.email == AuthService.DEMO_EMAIL)
+        ).scalars().first()
+        if existing_user:
+            return Result.success(existing_user)
+
+        user_count = db.scalar(select(func.count(UserModel.user_id))) or 0
+        demo_user = UserModel(
+            email=AuthService.DEMO_EMAIL,
+            password_hash=security.hash_password(AuthService.DEMO_PASSWORD),
+            nickname=AuthService.DEMO_NICKNAME,
+            is_admin=user_count == 0,
+            is_active=True,
+            questionnaire_completed=False,
+            created_at=pendulum.now(),
+        )
+        try:
+            db.add(demo_user)
+            db.commit()
+            db.refresh(demo_user)
+            return Result.success(demo_user)
+        except Exception as e:
+            db.rollback()
+            return Result.from_error(
+                create_validation_error(f"Failed to create demo user: {str(e)}")
+            )
+
     @staticmethod
     async def register_user(db: Session, email: str, password: str) -> Result[UserModel]:
         """Registers new user with email and password.
@@ -79,6 +114,9 @@ class AuthService:
         """Authenticates user credentials.
         Queries user by email, verifies password, checks is_active=True.
         """
+        if email.strip() == AuthService.DEMO_LOGIN and password == AuthService.DEMO_PASSWORD:
+            return await AuthService.get_or_create_demo_user(db)
+
         email_validation = validators.validate_email(email)
         if not email_validation["valid"]:
             return Result.from_error(

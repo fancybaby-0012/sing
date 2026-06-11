@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { Smartphone, MessageCircle, Mail, Lock } from "lucide-react"
+import { Lock, Mail, MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 interface LoginScreenProps {
@@ -17,7 +17,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
   const handleEmailLogin = async () => {
     if (!email || !password) {
-      setError("请输入邮箱和密码")
+      setError("请输入用户名/邮箱和密码")
       return
     }
     setIsLoading(true)
@@ -33,14 +33,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
   return (
     <div className="min-h-screen bg-[#FDF8F3] flex flex-col items-center justify-center px-8">
-      {/* Logo 和品牌名 */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
         className="flex flex-col items-center mb-10"
       >
-        {/* Logo */}
         <div className="w-28 h-28 rounded-[32px] bg-gradient-to-br from-[#E8B4A0] to-[#D4A088] flex items-center justify-center mb-6 shadow-lg">
           <svg viewBox="0 0 80 80" className="w-16 h-16 text-white">
             <circle cx="25" cy="55" r="10" fill="currentColor" />
@@ -52,46 +50,40 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         </div>
 
         <h1 className="text-3xl font-bold text-[#4A3728] mb-2">五音不全</h1>
-        <p className="text-[#8B7355] text-center text-balance">
-          专为你设计的AI智能音乐教学
-        </p>
+        <p className="text-[#8B7355] text-center text-balance">专为你设计的 AI 智能音乐教学</p>
       </motion.div>
 
-      {/* 登录表单 */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.2 }}
         className="w-full max-w-sm space-y-4"
       >
-        {/* 邮箱 */}
         <div className="flex items-center gap-3 bg-white rounded-2xl px-4 py-3 shadow-sm border border-[#E8DDD5]">
           <Mail className="w-5 h-5 text-[#8B7355]" />
           <input
-            type="email"
-            placeholder="邮箱"
+            type="text"
+            placeholder="用户名或邮箱，测试可输入 1"
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             className="flex-1 bg-transparent text-sm text-[#4A3728] outline-none placeholder:text-[#8B7355]"
           />
         </div>
 
-        {/* 密码 */}
         <div className="flex items-center gap-3 bg-white rounded-2xl px-4 py-3 shadow-sm border border-[#E8DDD5]">
           <Lock className="w-5 h-5 text-[#8B7355]" />
           <input
             type="password"
-            placeholder="密码"
+            placeholder="密码，测试可输入 1"
             value={password}
-            onChange={e => setPassword(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleEmailLogin()}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleEmailLogin()}
             className="flex-1 bg-transparent text-sm text-[#4A3728] outline-none placeholder:text-[#8B7355]"
           />
         </div>
 
         {error && <p className="text-red-500 text-xs text-center">{error}</p>}
 
-        {/* 登录按钮 */}
         <Button
           onClick={handleEmailLogin}
           disabled={isLoading}
@@ -100,14 +92,16 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           {isLoading ? "登录中..." : "登录 / 注册"}
         </Button>
 
-        {/* 分隔线 */}
+        <p className="text-xs text-center text-[#8B7355]">
+          本地测试账号可使用 <span className="font-semibold text-[#4A3728]">1 / 1</span>
+        </p>
+
         <div className="flex items-center gap-4 py-2">
           <div className="flex-1 h-px bg-[#E8DDD5]" />
           <span className="text-sm text-[#8B7355]">或使用社交账号</span>
           <div className="flex-1 h-px bg-[#E8DDD5]" />
         </div>
 
-        {/* 社交登录按钮 */}
         <div className="flex justify-center gap-6">
           <button className="w-14 h-14 rounded-full bg-[#07C160] flex items-center justify-center shadow-md hover:opacity-90 transition-opacity">
             <svg viewBox="0 0 24 24" className="w-7 h-7 text-white" fill="currentColor">
@@ -127,7 +121,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         </div>
       </motion.div>
 
-      {/* 用户协议 */}
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

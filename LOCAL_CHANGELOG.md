@@ -31,3 +31,11 @@ This file records local Codex-assisted changes made after cloning the GitHub rep
 - Replaced the frontend AI mentor's local simulated responses with real `/api/v1/ai-chat` calls.
 - Added AI mentor loading and connection-error states so API configuration problems are visible in the product instead of silently falling back to demo behavior.
 - Cleaned the shared frontend API client error handling while keeping the existing exported API functions unchanged.
+
+## 2026-06-11 - demo-user-quick-login
+
+- Added a fixed local demo login: username `1` and password `1`.
+- The demo login maps to `demo-1@singsingsing.local`, creating that user automatically if needed.
+- Kept protected APIs, including the AI mentor, behind authenticated requests.
+- Updated the onboarding login screen to accept username/email and show the local test account hint.
+- Removed frontend local-login fallback so protected features only unlock after receiving a real backend token.
