@@ -9,10 +9,9 @@ import uuid
 from schemas.api.ai_chat_schema import ConversationHistoryItemSchema
 
 class AiChatService:
-    """AI chat service for interacting with AI model plugin."""
-    AI_PLUGIN_BASE_URL = "https://creo4u.com/autoagent/api/proxy/044b4dba-ec0f-4779-998c-e8a7893253cd"
-    AI_API_ENDPOINT = "/compatible-mode/v1/chat/completions"
-    AI_MODEL = "qwen3.5-plus"
+    """AI chat service for interacting with DeepSeek's chat completions API."""
+    AI_API_ENDPOINT = "/chat/completions"
+    AI_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-v4-flash")
     @staticmethod
     async def send_message_to_ai(
         ai_client: httpx.AsyncClient,
@@ -21,9 +20,9 @@ class AiChatService:
         conversation_history: Optional[List[ConversationHistoryItemSchema]] = None
     ) -> Result[Dict[str, Any]]:
         """
-        Send message to AI model plugin and get response.
+        Send message to DeepSeek and get response.
         Constructs messages array with system prompt, conversation history, and user message.
-        Calls AI API at /compatible-mode/v1/chat/completions with model=qwen3.5-plus, enable_thinking=false.
+        Calls an OpenAI-compatible chat completions API.
         Extracts response content from AI API response.
         Returns dict with keys:
         - response (str): AI generated response
@@ -46,30 +45,26 @@ class AiChatService:
                 "role": "user",
                 "content": user_message
             })
-            api_url = f"{AiChatService.AI_PLUGIN_BASE_URL}{AiChatService.AI_API_ENDPOINT}"
-            api_key = os.getenv("CREO4U_API_KEY")
+            api_key = os.getenv("DEEPSEEK_API_KEY")
             if not api_key:
                 return Result.from_error(
-                    create_internal_error("AI API key not configured")
+                    create_internal_error("DEEPSEEK_API_KEY is not configured")
                 )
-            headers = {
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json"
-            }
             request_body = {
                 "model": AiChatService.AI_MODEL,
-                "enable_thinking": False,
-                "messages": messages
+                "messages": messages,
+                "temperature": 0.7,
+                "stream": False,
             }
             response = await ai_client.post(
-                api_url,
-                headers=headers,
+                AiChatService.AI_API_ENDPOINT,
                 json=request_body,
                 timeout=60.0
             )
             if response.status_code != 200:
+                error_detail = response.text[:500]
                 return Result.from_error(
-                    create_service_unavailable_error("AI service")
+                    create_service_unavailable_error(f"DeepSeek AI service ({response.status_code}: {error_detail})")
                 )
             response_data = response.json()
             if not response_data.get("choices") or len(response_data["choices"]) == 0:

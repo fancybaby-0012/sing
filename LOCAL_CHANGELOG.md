@@ -23,3 +23,11 @@ This file records local Codex-assisted changes made after cloning the GitHub rep
 - Updated `PitchMeter` tracking mode so pressing pause no longer collapses the controls back to a single microphone button.
 - After pausing, users now stay in the vocal-range test control state and can either continue testing or complete the test.
 - Completion still uses the existing `onComplete(lowest, highest)` callback and does not change backend or global app state logic.
+
+## 2026-06-11 - deepseek-ai-mentor-api
+
+- Switched the backend AI chat integration from the Creo4U proxy to DeepSeek's OpenAI-compatible chat completions API.
+- Added `DEEPSEEK_API_KEY`, `DEEPSEEK_API_BASE`, and `DEEPSEEK_MODEL` environment-based configuration support.
+- Replaced the frontend AI mentor's local simulated responses with real `/api/v1/ai-chat` calls.
+- Added AI mentor loading and connection-error states so API configuration problems are visible in the product instead of silently falling back to demo behavior.
+- Cleaned the shared frontend API client error handling while keeping the existing exported API functions unchanged.
