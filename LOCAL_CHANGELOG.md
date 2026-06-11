@@ -53,3 +53,11 @@ This file records local Codex-assisted changes made after cloning the GitHub rep
 - Kept product-first guidance, but added instructions to provide concrete practice or feature-use steps when useful.
 - Added explicit vocal-range guidance requiring users to provide the displayed lowest/highest notes before the AI analyzes suitable ranges or song directions.
 - Clarified that external tools should only be suggested when the product cannot solve the request or the user explicitly asks for them.
+
+## 2026-06-11 - ai-mentor-product-map-prompt
+
+- Added a PRD-grounded product map to the AI mentor system prompt.
+- Documented the five bottom navigation tabs: Tutorial, Theory, AI Mentor, AI Singing, and Profile.
+- Added the exact vocal-range test paths for first-time onboarding and later retesting from the Profile vocal-range card.
+- Added guardrails against inventing uncertain navigation such as "home or practice area" when the product path is known.
+- Reiterated current MVP limits: questionnaire, vocal-range, and practice data are not yet automatically injected into AI mentor conversations.
