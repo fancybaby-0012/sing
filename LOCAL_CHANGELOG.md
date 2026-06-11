@@ -46,3 +46,10 @@ This file records local Codex-assisted changes made after cloning the GitHub rep
 - Added product capability grounding for onboarding, vocal range testing, pitch training, rhythm training, theory learning, and AI singing.
 - Added routing rules so questions about vocal range, pitch, rhythm, and theory are answered with product-internal next steps first.
 - Added guardrails against recommending external apps by default, overstating unfinished AI singing capability, or pretending to know user data that has not been injected yet.
+
+## 2026-06-11 - honest-product-ai-mentor-prompt
+
+- Revised the AI mentor prompt to prioritize honesty about missing user data before product guidance.
+- Kept product-first guidance, but added instructions to provide concrete practice or feature-use steps when useful.
+- Added explicit vocal-range guidance requiring users to provide the displayed lowest/highest notes before the AI analyzes suitable ranges or song directions.
+- Clarified that external tools should only be suggested when the product cannot solve the request or the user explicitly asks for them.
