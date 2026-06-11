@@ -39,3 +39,10 @@ This file records local Codex-assisted changes made after cloning the GitHub rep
 - Kept protected APIs, including the AI mentor, behind authenticated requests.
 - Updated the onboarding login screen to accept username/email and show the local test account hint.
 - Removed frontend local-login fallback so protected features only unlock after receiving a real backend token.
+
+## 2026-06-11 - product-aware-ai-mentor-prompt
+
+- Rewrote the AI mentor system prompt as a SingSingSing product mentor prompt.
+- Added product capability grounding for onboarding, vocal range testing, pitch training, rhythm training, theory learning, and AI singing.
+- Added routing rules so questions about vocal range, pitch, rhythm, and theory are answered with product-internal next steps first.
+- Added guardrails against recommending external apps by default, overstating unfinished AI singing capability, or pretending to know user data that has not been injected yet.
