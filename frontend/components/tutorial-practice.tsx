@@ -14,7 +14,7 @@ import {
   RotateCcw,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { apiCreateSession, apiSubmitAnswer, apiCompleteSession } from "@/lib/api"
+import { apiAnalyzeSingleNote, apiCreateSession, apiSubmitAnswer, apiCompleteSession } from "@/lib/api"
 
 // Module → backend module type mapping
 const MODULE_TO_BACKEND: Record<string, string> = {
@@ -604,7 +604,6 @@ export function TutorialPractice({
                 setResults([])
                 setHearts(5)
                 setCombo(0)
-                setScore(0)
               }}
             >
               重新开始
@@ -1467,6 +1466,54 @@ function IntervalDictationQuestion({
   )
 }
 
+async function convertAudioBlobToWav(blob: Blob): Promise<Blob> {
+  const arrayBuffer = await blob.arrayBuffer()
+  const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+  const ctx = new AudioContextClass()
+  try {
+    const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0))
+    const channel = decoded.getChannelData(0)
+    return new Blob([encodeMonoWav(channel, decoded.sampleRate)], { type: 'audio/wav' })
+  } finally {
+    await ctx.close()
+  }
+}
+
+function encodeMonoWav(samples: Float32Array, sampleRate: number): ArrayBuffer {
+  const bytesPerSample = 2
+  const blockAlign = bytesPerSample
+  const buffer = new ArrayBuffer(44 + samples.length * bytesPerSample)
+  const view = new DataView(buffer)
+
+  writeAscii(view, 0, 'RIFF')
+  view.setUint32(4, 36 + samples.length * bytesPerSample, true)
+  writeAscii(view, 8, 'WAVE')
+  writeAscii(view, 12, 'fmt ')
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true)
+  view.setUint16(22, 1, true)
+  view.setUint32(24, sampleRate, true)
+  view.setUint32(28, sampleRate * blockAlign, true)
+  view.setUint16(32, blockAlign, true)
+  view.setUint16(34, 16, true)
+  writeAscii(view, 36, 'data')
+  view.setUint32(40, samples.length * bytesPerSample, true)
+
+  let offset = 44
+  for (let i = 0; i < samples.length; i++) {
+    const sample = Math.max(-1, Math.min(1, samples[i]))
+    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true)
+    offset += 2
+  }
+  return buffer
+}
+
+function writeAscii(view: DataView, offset: number, text: string) {
+  for (let i = 0; i < text.length; i++) {
+    view.setUint8(offset + i, text.charCodeAt(i))
+  }
+}
+
 // ========== T6/T7 跟唱题 ==========
 function SingAlongQuestion({ 
   question, 
@@ -1485,14 +1532,20 @@ function SingAlongQuestion({
   const [pitchFeedback, setPitchFeedback] = useState<'low' | 'accurate' | 'high' | null>(null)
   const [accuracy, setAccuracy] = useState(0)
   const [micPermissionDenied, setMicPermissionDenied] = useState(false)
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
   const mediaStreamRef = useRef<MediaStream | null>(null)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const autoStopRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     audioContextRef.current = new AudioContext()
     return () => { 
       audioContextRef.current?.close()
       mediaStreamRef.current?.getTracks().forEach(t => t.stop())
+      if (autoStopRef.current) clearTimeout(autoStopRef.current)
     }
   }, [])
 
@@ -1519,13 +1572,34 @@ function SingAlongQuestion({
   }
 
   const startRecording = async () => {
+    if (isRecording || submitted) return
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       mediaStreamRef.current = stream
+      chunksRef.current = []
+      setAnalysisError(null)
+      setHasRecorded(false)
+      setPitchFeedback(null)
+      setAccuracy(0)
+
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : ''
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
+      mediaRecorderRef.current = recorder
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data)
+      }
+      recorder.onstop = () => {
+        void analyzeRecording()
+      }
+
       setIsRecording(true)
-      
-      // 模拟录音和音准检测
-      setTimeout(() => {
+
+      recorder.start()
+      autoStopRef.current = setTimeout(() => {
         stopRecording()
       }, question.type === 'T6' ? 2000 : 4000)
     } catch (err) {
@@ -1534,21 +1608,50 @@ function SingAlongQuestion({
   }
 
   const stopRecording = () => {
+    if (!isRecording && mediaRecorderRef.current?.state !== 'recording') return
+    if (autoStopRef.current) {
+      clearTimeout(autoStopRef.current)
+      autoStopRef.current = null
+    }
     setIsRecording(false)
-    mediaStreamRef.current?.getTracks().forEach(t => t.stop())
-    setHasRecorded(true)
-    
-    // 模拟音准反馈
-    const rand = Math.random()
-    if (rand < 0.3) {
-      setPitchFeedback('low')
-      setAccuracy(60 + Math.random() * 20)
-    } else if (rand < 0.7) {
-      setPitchFeedback('accurate')
-      setAccuracy(85 + Math.random() * 15)
+    const recorder = mediaRecorderRef.current
+    if (recorder && recorder.state === 'recording') {
+      recorder.stop()
     } else {
-      setPitchFeedback('high')
-      setAccuracy(65 + Math.random() * 20)
+      void analyzeRecording()
+    }
+  }
+
+  const analyzeRecording = async () => {
+    mediaStreamRef.current?.getTracks().forEach(t => t.stop())
+    mediaStreamRef.current = null
+    const targetMidi = question.targetPitches?.[0]?.midi
+    if (!targetMidi) {
+      setAnalysisError('当前题目缺少目标音高')
+      return
+    }
+    if (chunksRef.current.length === 0) {
+      setAnalysisError('没有录到声音，请重试')
+      return
+    }
+
+    setIsAnalyzing(true)
+    try {
+      const blobType = mediaRecorderRef.current?.mimeType || 'audio/webm'
+      const recordedBlob = new Blob(chunksRef.current, { type: blobType })
+      const wavBlob = await convertAudioBlobToWav(recordedBlob)
+      const result = await apiAnalyzeSingleNote(targetMidi, wavBlob)
+      setPitchFeedback(result.direction)
+      setAccuracy(result.score)
+      setHasRecorded(true)
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : '音高识别失败，请重试'
+      setAnalysisError(detail)
+      setHasRecorded(false)
+    } finally {
+      setIsAnalyzing(false)
+      chunksRef.current = []
+      mediaRecorderRef.current = null
     }
   }
 
@@ -1563,6 +1666,7 @@ function SingAlongQuestion({
     setHasRecorded(false)
     setPitchFeedback(null)
     setAccuracy(0)
+    setAnalysisError(null)
   }
 
   const isSingleNote = question.type === 'T6'
@@ -1631,6 +1735,13 @@ function SingAlongQuestion({
         </div>
       )}
 
+      {analysisError && (
+        <div className="mb-4 px-4 py-3 rounded-xl bg-orange-50 border border-orange-200 text-center">
+          <p className="text-sm font-medium text-orange-700 mb-1">识别失败</p>
+          <p className="text-xs text-orange-600 leading-relaxed">{analysisError}</p>
+        </div>
+      )}
+
       {/* 录音按钮 */}
       <div className="flex justify-center mb-4">
         <button
@@ -1645,13 +1756,13 @@ function SingAlongQuestion({
               : "bg-muted hover:bg-muted/80"
           )}
           style={{ borderWidth: 3, borderColor: isRecording ? '#ef4444' : moduleColor }}
-          disabled={submitted}
+          disabled={submitted || isAnalyzing}
         >
           <Mic className={cn("w-8 h-8", isRecording ? "text-white" : "text-muted-foreground")} />
         </button>
       </div>
       <p className="text-xs text-muted-foreground text-center mb-4">
-        按住录音，松开停止
+        {isAnalyzing ? '正在识别音高...' : '按住录音，松开停止'}
       </p>
 
       {/* 音准反馈 */}

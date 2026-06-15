@@ -14,6 +14,7 @@ from database import init_db
 from routers.ai_chat_router import router as ai_chat_router
 from routers.auth_router import router as auth_router
 from routers.files_router import router as files_router
+from routers.pitch_router import router as pitch_router
 from routers.quiz_sessions_router import router as quiz_sessions_router
 from routers.rhythm_router import router as rhythm_router
 from routers.singing_records_router import router as singing_records_router
@@ -47,6 +48,7 @@ app.include_router(quiz_sessions_router, prefix=f"{API_PREFIX}", tags=["quiz_ses
 app.include_router(songs_router, prefix=f"{API_PREFIX}", tags=["songs"])
 app.include_router(singing_records_router, prefix=f"{API_PREFIX}", tags=["singing_records"])
 app.include_router(files_router, prefix=f"{API_PREFIX}", tags=["files"])
+app.include_router(pitch_router, prefix=f"{API_PREFIX}", tags=["pitch"])
 app.include_router(ai_chat_router, prefix=f"{API_PREFIX}", tags=["ai_chat"])
 app.include_router(rhythm_router, prefix=f"{API_PREFIX}", tags=["rhythm"])
 app.mount(STATIC_MOUNT_PATH, StaticFiles(directory=str(STATIC_STORAGE_DIR)), name="static")

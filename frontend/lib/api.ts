@@ -104,19 +104,39 @@ export async function apiResetProgress() {
 
 // ========== Quiz Sessions ==========
 
-export async function apiCreateSession(moduleType: string) {
-  return apiRequest("/quiz-sessions", {
+export interface QuizSessionQuestion {
+  question_id: number
+  question_data: Record<string, unknown>
+  difficulty: string
+  is_from_wrong_book: boolean
+}
+
+export interface QuizSession {
+  session_id: number
+  questions: QuizSessionQuestion[]
+}
+
+export interface SubmitAnswerResult {
+  is_correct: boolean
+  correct_answer: string
+  feedback: string
+  hearts_remaining: number
+  combo_count: number
+}
+
+export async function apiCreateSession(moduleType: string): Promise<QuizSession> {
+  return apiRequest<QuizSession>("/quiz-sessions", {
     method: "POST",
     body: JSON.stringify({ module_type: moduleType }),
   })
 }
 
 export async function apiGetSession(sessionId: number) {
-  return apiRequest(`/quiz-sessions/${sessionId}`)
+  return apiRequest<QuizSession>(`/quiz-sessions/${sessionId}`)
 }
 
-export async function apiSubmitAnswer(sessionId: number, questionId: number, answer: string) {
-  return apiRequest(`/quiz-sessions/${sessionId}/answers`, {
+export async function apiSubmitAnswer(sessionId: number, questionId: number, answer: string): Promise<SubmitAnswerResult> {
+  return apiRequest<SubmitAnswerResult>(`/quiz-sessions/${sessionId}/answers`, {
     method: "POST",
     body: JSON.stringify({ question_id: questionId, answer }),
   })
@@ -154,6 +174,35 @@ export async function apiUploadRecording(songId: number, audioBlob: Blob) {
   })
   const body = await parseApiResponse(res)
   if (body.code !== 0) throw new Error(body.detail || "上传失败")
+  return body.data
+}
+
+export interface SingleNotePitchAnalysis {
+  target_midi: number
+  detected_midi: number
+  deviation_cents: number
+  signed_deviation_cents: number
+  accuracy_level: "ACCURATE" | "SLIGHTLY_OFF" | "OFF"
+  score: number
+  direction: "low" | "accurate" | "high"
+  confidence: number
+  voiced_frame_count: number
+}
+
+export async function apiAnalyzeSingleNote(targetMidi: number, audioBlob: Blob): Promise<SingleNotePitchAnalysis> {
+  const token = getToken()
+  const formData = new FormData()
+  const extension = audioBlob.type.includes("webm") ? "webm" : audioBlob.type.includes("ogg") ? "ogg" : "wav"
+  formData.append("target_midi", String(targetMidi))
+  formData.append("audio_file", audioBlob, `single-note.${extension}`)
+
+  const res = await fetch(`${API_BASE}${API_PREFIX}/pitch/analyze-single-note`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  })
+  const body = await parseApiResponse(res)
+  if (body.code !== 0) throw new Error(body.detail || "音高识别失败")
   return body.data
 }
 

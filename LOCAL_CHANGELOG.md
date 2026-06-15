@@ -2,6 +2,15 @@
 
 This file records local Codex-assisted changes made after cloning the GitHub repository.
 
+## 2026-06-15 - tutorial-single-note-pitch-analysis
+
+- Created local branch `codex/pitch-detection-repair` for pitch-detection repair work.
+- Added an isolated backend `POST /api/v1/pitch/analyze-single-note` endpoint for tutorial follow-singing.
+- Implemented single-note analysis with `librosa.pyin`, voiced-frame confidence filtering, stable-region median pitch, octave-near-target correction, cents deviation, score, and low/accurate/high direction.
+- Replaced the tutorial follow-singing random pitch feedback with real microphone recording upload and backend scoring.
+- Converted browser `MediaRecorder` output to mono WAV before upload so backend analysis does not depend on WebM decoding support.
+- Left AI singing and existing `/singing-records` behavior unchanged.
+
 ## 2026-06-09 - local-runtime-consolidation
 
 - Kept `Sing-sing-sing-github` as the single project directory.
