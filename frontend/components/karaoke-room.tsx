@@ -66,7 +66,7 @@ export function KaraokeRoom({ onBack }: Props) {
   const [showSongList, setShowSongList] = useState(false)
   const [showVolume, setShowVolume] = useState(false)
 
-  const timerRef = useRef<ReturnType<typeof setInterval>>()
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const lyricsRef = useRef<HTMLDivElement>(null)
   const pitchCanvasRef = useRef<HTMLCanvasElement>(null)
   const animRef = useRef<number>(0)
@@ -96,8 +96,10 @@ export function KaraokeRoom({ onBack }: Props) {
       timerRef.current = setInterval(() => {
         setCurrentTime(t => { const n = t + 0.05; return n >= duration ? 0 : n })
       }, 50)
-    } else clearInterval(timerRef.current)
-    return () => clearInterval(timerRef.current)
+    } else if (timerRef.current) clearInterval(timerRef.current)
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
   }, [playing, duration])
 
   useEffect(() => { setCurrentTime(0); setPlaying(false) }, [currentSong])

@@ -41,7 +41,7 @@ export function PitchVisualizer({
   chapterColor = "#E8B4A0",
 }: PitchVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const animationRef = useRef<number>()
+  const animationRef = useRef<number | null>(null)
   const [currentTime, setCurrentTime] = useState(0)
 
   // 计算音高范围

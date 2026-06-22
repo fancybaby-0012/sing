@@ -51,13 +51,13 @@ export function SingalongFullScreen({ song, conversionResult, onBack }: Props) {
   const animRef = useRef<number>(0)
   const scrollOffsetRef = useRef(0)
   const audioRef = useRef<HTMLAudioElement>(null)
-  const timerRef = useRef<ReturnType<typeof setInterval>>()
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const lyricsContainerRef = useRef<HTMLDivElement>(null)
 
   // Recording refs
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
-  const recordTimerRef = useRef<ReturnType<typeof setInterval>>()
+  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const recordStreamRef = useRef<MediaStream | null>(null)
   const recordAudioRef = useRef<HTMLAudioElement>(null)
   const takeIdRef = useRef(0)
@@ -194,9 +194,11 @@ export function SingalongFullScreen({ song, conversionResult, onBack }: Props) {
         setCurrentTime(t => Math.min(t + 1, duration))
       }, 1000)
     } else {
-      clearInterval(timerRef.current)
+      if (timerRef.current) clearInterval(timerRef.current)
     }
-    return () => clearInterval(timerRef.current)
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
   }, [playing, duration])
 
   // Audio playback
@@ -217,9 +219,11 @@ export function SingalongFullScreen({ song, conversionResult, onBack }: Props) {
         setRecordTime(t => t + 1)
       }, 1000)
     } else {
-      clearInterval(recordTimerRef.current)
+      if (recordTimerRef.current) clearInterval(recordTimerRef.current)
     }
-    return () => clearInterval(recordTimerRef.current)
+    return () => {
+      if (recordTimerRef.current) clearInterval(recordTimerRef.current)
+    }
   }, [recording])
 
   const togglePlay = useCallback(() => {
@@ -274,7 +278,7 @@ export function SingalongFullScreen({ song, conversionResult, onBack }: Props) {
   const stopRecording = useCallback(() => {
     mediaRecorderRef.current?.stop()
     setRecording(false)
-    clearInterval(recordTimerRef.current)
+    if (recordTimerRef.current) clearInterval(recordTimerRef.current)
   }, [])
 
   const playTake = useCallback((take: RecordedTake) => {

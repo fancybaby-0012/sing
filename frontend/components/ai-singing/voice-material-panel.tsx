@@ -17,7 +17,7 @@ export function VoiceMaterialPanel({ onVoiceChange }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
-  const timerRef = useRef<ReturnType<typeof setInterval>>()
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
 
   const getDuration = useCallback((blob: Blob): Promise<number> => {
@@ -70,7 +70,7 @@ export function VoiceMaterialPanel({ onVoiceChange }: Props) {
   const stopRecording = useCallback(() => {
     mediaRecorderRef.current?.stop()
     setRecording(false)
-    clearInterval(timerRef.current)
+    if (timerRef.current) clearInterval(timerRef.current)
   }, [])
 
   const handleClear = useCallback(() => {

@@ -604,7 +604,7 @@ export function PracticeSession({ level, onComplete, onExit }: PracticeSessionPr
               </p>
               <div className="grid grid-cols-2 gap-4">
                 {currentExercise.options?.map((option, i) => {
-                  const note = NOTES.find(n => n.midi === option)
+                  const note = NOTES_ARRAY.find(n => n.midi === option)
                   return (
                     <button key={option} onClick={() => handleSelect(option)}
                       className="p-6 rounded-2xl border-2 transition-all hover:scale-105 active:scale-95 flex flex-col items-center justify-center gap-2"
